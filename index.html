@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Rose Day 🌹</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ffeef8 0%, #ffe0f0 50%, #ffb3d9 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .floating-hearts {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .floating-heart {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            opacity: 0;
+            animation: floatUp 8s ease-in-out infinite;
+        }
+
+        .floating-heart:before,
+        .floating-heart:after {
+            content: "";
+            position: absolute;
+            width: 7px;
+            height: 12px;
+            background: #ff69b4;
+            border-radius: 7px 7px 0 0;
+        }
+
+        .floating-heart:before {
+            left: 7px;
+            transform: rotate(-45deg);
+            transform-origin: 0 100%;
+        }
+
+        .floating-heart:after {
+            left: 0;
+            transform: rotate(45deg);
+            transform-origin: 100% 100%;
+        }
+
+        .floating-heart:nth-child(1) { left: 10%; animation-delay: 0s; }
+        .floating-heart:nth-child(2) { left: 30%; animation-delay: 2s; }
+        .floating-heart:nth-child(3) { left: 50%; animation-delay: 4s; }
+        .floating-heart:nth-child(4) { left: 70%; animation-delay: 1s; }
+        .floating-heart:nth-child(5) { left: 90%; animation-delay: 3s; }
+
+        /* Postcard styles */
+        .postcard-container {
+            position: relative;
+            z-index: 10;
+            perspective: 1000px;
+            transition: opacity 0.8s;
+        }
+
+        .postcard-container.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .postcard {
+            width: 90vw;
+            max-width: 400px;
+            height: 280px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s;
+            cursor: pointer;
+            animation: envelope-enter 1s ease;
+        }
+
+        .postcard.opened {
+            transform: rotateY(-180deg) scale(0.5);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .postcard-front,
+        .postcard-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(255, 105, 180, 0.4);
+        }
+
+        .postcard-front {
+            background: linear-gradient(135deg, #ff6b9d 0%, #ff1744 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            padding: 30px;
+            border: 3px solid #fff;
+        }
+
+        .postcard-front h2 {
+            font-size: 2em;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .postcard-front .rose-icon {
+            font-size: 4em;
+            margin: 20px 0;
+            animation: rotate-rose 3s ease-in-out infinite;
+        }
+
+        .postcard-front .tap-text {
+            font-size: 1em;
+            margin-top: 15px;
+            opacity: 0.9;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .postcard-back {
+            background: white;
+            transform: rotateY(180deg);
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .postcard-back h3 {
+            color: #ff1744;
+            font-size: 1.5em;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .postcard-back .subtitle {
+            color: #ff69b4;
+            text-align: center;
+            font-style: italic;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .postcard-back .message {
+            color: #555;
+            font-size: 0.95em;
+            line-height: 1.7;
+        }
+
+        .postcard-back .message p {
+            margin-bottom: 12px;
+        }
+
+        .postcard-back .highlight {
+            color: #ff1744;
+            font-weight: 600;
+        }
+
+        /* Main content (shows after postcard is opened) */
+        .main-content {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(135deg, #ffeef8 0%, #ffe0f0 50%, #ffb3d9 100%);
+            z-index: 5;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .main-content.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .content-wrapper {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 20px 0;
+        }
+
+        .close-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.5em;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ff1744;
+        }
+
+        .card-header {
+            text-align: center;
+            margin-bottom: 30px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        .card-header h1 {
+            color: #ff1744;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(255, 105, 180, 0.3);
+        }
+
+        .card-header .subtitle {
+            color: #ff69b4;
+            font-size: 1.2em;
+            font-style: italic;
+        }
+
+        .message-card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 30px rgba(255, 105, 180, 0.3);
+            animation: fadeIn 1s ease;
+        }
+
+        .message-card p {
+            color: #555;
+            font-size: 1.05em;
+            line-height: 1.8;
+            margin-bottom: 15px;
+        }
+
+        .kitten-card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(255, 105, 180, 0.3);
+            text-align: center;
+            animation: fadeIn 1.2s ease;
+            margin-bottom: 80px;
+        }
+
+        .kitten-container {
+            position: relative;
+            width: 100%;
+            max-width: 350px;
+            margin: 0 auto;
+            animation: gentleBounce 3s ease-in-out infinite;
+        }
+
+        .kitten-image {
+            width: 100%;
+            height: auto;
+            border-radius: 15px;
+            filter: drop-shadow(0 10px 25px rgba(255, 105, 180, 0.3));
+        }
+
+        .sparkles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+
+        .sparkle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #ffd700;
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+            animation: sparkleAnim 2s ease-in-out infinite;
+        }
+
+        .sparkle:nth-child(1) { top: 10%; left: 15%; animation-delay: 0s; }
+        .sparkle:nth-child(2) { top: 20%; right: 10%; animation-delay: 0.5s; }
+        .sparkle:nth-child(3) { bottom: 25%; left: 10%; animation-delay: 1s; }
+        .sparkle:nth-child(4) { bottom: 15%; right: 20%; animation-delay: 1.5s; }
+
+        .footer-note {
+            text-align: center;
+            color: white;
+            font-size: 0.95em;
+            font-style: italic;
+            margin-top: 20px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        @keyframes envelope-enter {
+            from {
+                opacity: 0;
+                transform: scale(0.5) translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        @keyframes rotate-rose {
+            0%, 100% { transform: rotate(-10deg); }
+            50% { transform: rotate(10deg); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.7; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.05); }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes gentleBounce {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+
+        @keyframes sparkleAnim {
+            0%, 100% {
+                opacity: 0;
+                transform: scale(0) rotate(0deg);
+            }
+            50% {
+                opacity: 1;
+                transform: scale(1.5) rotate(180deg);
+            }
+        }
+
+        @keyframes floatUp {
+            0% {
+                bottom: -50px;
+                opacity: 0;
+                transform: translateX(0);
+            }
+            25% { opacity: 0.8; }
+            50% { transform: translateX(20px); }
+            75% { opacity: 0.6; }
+            100% {
+                bottom: 110%;
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="floating-hearts">
+        <div class="floating-heart"></div>
+        <div class="floating-heart"></div>
+        <div class="floating-heart"></div>
+        <div class="floating-heart"></div>
+        <div class="floating-heart"></div>
+    </div>
+
+    <!-- Postcard -->
+    <div class="postcard-container">
+        <div class="postcard" id="postcard">
+            <div class="postcard-front">
+                <h2>For Rumana</h2>
+                <div class="rose-icon">🌹</div>
+                <p class="tap-text">✨ Tap to open ✨</p>
+            </div>
+            <div class="postcard-back">
+                <h3>Happy Rose Day! 🌹</h3>
+                <p class="subtitle">A Special Message...</p>
+                <div class="message">
+                    <p>I know we haven't rushed into anything... we're taking our time, savoring each moment as it comes. And honestly, that feels just right because <span class="highlight">we have all the time in the world.</span></p>
+                    
+                    <p>But when I saw that today is Rose Day, I couldn't let it pass without doing something special...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content (hidden initially) -->
+    <div class="main-content" id="mainContent">
+        <button class="close-btn" id="closeBtn">×</button>
+        
+        <div class="content-wrapper">
+            <div class="card-header">
+                <h1>Happy Rose Day! 🌹</h1>
+                <p class="subtitle">For Rumana ♥</p>
+            </div>
+
+            <div class="message-card">
+                <p>I know we haven't rushed into anything... we're taking our time, savoring each moment as it comes. And honestly, that feels just right because <span class="highlight">we have all the time in the world.</span></p>
+                
+                <p>But when I saw that today is Rose Day, I couldn't let it pass without doing something special. So I created this little something with the code I know, hoping it brings a smile to your face.</p>
+                
+                <p>I wish I could hand you a real rose right now, but <span class="highlight">distance keeps us apart for the moment.</span> When we finally meet, I promise the first thing I'll give you is the most beautiful rose I can find. 🌹</p>
+                
+                <p>Until then, here's a virtual one from this adorable kitten... and from me. 💕</p>
+            </div>
+
+            <div class="kitten-card">
+                <div class="kitten-container">
+                    <div class="sparkles">
+                        <div class="sparkle"></div>
+                        <div class="sparkle"></div>
+                        <div class="sparkle"></div>
+                        <div class="sparkle"></div>
+                    </div>
+                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" class="kitten-image" alt="Cute kitten with rose" id="kittenImg">
+                </div>
+            </div>
+
+            <p class="footer-note">Made with code and a whole lot of affection ✨</p>
+        </div>
+    </div>
+
+    <script>
+        const postcard = document.getElementById('postcard');
+        const postcardContainer = document.querySelector('.postcard-container');
+        const mainContent = document.getElementById('mainContent');
+        const closeBtn = document.getElementById('closeBtn');
+        let clickCount = 0;
+
+        // Load the kitten image
+        const img = document.getElementById('kittenImg');
+        img.src = '/rose.jpg';
+        
+        img.onerror = function() {
+            this.alt = '🐱🌹 (Cute kitten holding a rose for you!)';
+            this.style.fontSize = '40px';
+            this.style.display = 'flex';
+            this.style.alignItems = 'center';
+            this.style.justifyContent = 'center';
+            this.style.padding = '40px';
+        };
+
+        postcard.addEventListener('click', function() {
+            if (clickCount === 0) {
+                clickCount++;
+                // Flip the card away and show content
+                postcard.classList.add('opened');
+                mainContent.classList.add('active');
+                setTimeout(() => {
+                    postcardContainer.classList.add('hidden');
+                }, 800);
+            }
+        });
+
+        closeBtn.addEventListener('click', function() {
+            mainContent.classList.remove('active');
+            postcardContainer.classList.remove('hidden');
+            postcard.classList.remove('opened');
+            clickCount = 0;
+        });
+    </script>
+</body>
+</html>
